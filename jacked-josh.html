@@ -1,0 +1,2502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Jacked Josh</title>
+
+  <!-- PWA / home-screen install hints -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jacked Josh">
+  <meta name="theme-color" content="#080808">
+
+  <!-- Android PWA: inline manifest — tells Chrome this is installable as a standalone app -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Jacked Josh","short_name":"Jacked Josh","display":"standalone","background_color":"#080808","theme_color":"#080808","start_url":".","icons":[{"src":"data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" fill=\"%23080808\"/><text y=\".9em\" font-size=\"80\" x=\"5\">&#x1F3CB;&#xFE0F;</text></svg>","sizes":"any","type":"image/svg+xml"}]}'>
+
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,800&family=Barlow:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =====================================================
+       DESIGN TOKENS
+       ===================================================== */
+    :root {
+      --bg:           #080808;
+      --bg-card:      #111111;
+      --bg-surface:   #1c1c1c;
+      --bg-input:     #222222;
+      --accent:       #c8ff00;       /* acid lime */
+      --accent-dim:   #7aaa00;
+      --accent-glow:  rgba(200, 255, 0, 0.12);
+      --red:          #ff3a1a;
+      --red-dim:      #8a1e00;
+      --red-glow:     rgba(255, 58, 26, 0.12);
+      --text:         #ede9e3;
+      --text-dim:     #9a9590;
+      --text-muted:   #555250;
+      --border:       #232323;
+      --border-light: #2e2e2e;
+      --font-head:    'Barlow Condensed', sans-serif;
+      --font-body:    'Barlow', sans-serif;
+      --font-mono:    'Space Mono', monospace;
+      --nav-h:        62px;
+      --r:            4px;
+      --r-lg:         10px;
+    }
+
+    /* =====================================================
+       RESET & BASE
+       ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; overflow-x: hidden; }
+
+    /* Remove grey tap flash on iOS for every tappable element */
+    * { -webkit-tap-highlight-color: transparent; }
+
+    /* touch-action: manipulation removes the 300ms tap delay on mobile */
+    button, a, [onclick] { touch-action: manipulation; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 50% -20%, rgba(200,255,0,0.04) 0%, transparent 70%);
+    }
+
+    /* =====================================================
+       LAYOUT SHELL
+       ===================================================== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* Each top-level "screen" */
+    .page {
+      display: none;
+      flex: 1;
+      /* Extra env() padding so content clears the iPhone home indicator */
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+    .page.active { display: block; }
+
+    /* =====================================================
+       STICKY PAGE HEADER
+       ===================================================== */
+    .page-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(8px);
+    }
+    .page-header h1 {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* =====================================================
+       BOTTOM NAVIGATION
+       ===================================================== */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 100;
+      /* Height grows to swallow the safe-area on notched iPhones */
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      background: rgba(11,11,11,0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      /* Align items in the visible zone, above the home bar */
+      align-items: flex-start;
+      backdrop-filter: blur(16px);
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: var(--nav-h);   /* fixed tap zone, not stretched into safe area */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: var(--font-head);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: color 0.15s;
+    }
+    .nav-btn svg {
+      width: 22px; height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn:active { opacity: 0.6; }
+
+    /* =====================================================
+       CARDS & SURFACES
+       ===================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+    }
+    .card-body { padding: 16px; }
+
+    .section-label {
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* =====================================================
+       BUTTONS
+       ===================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 15px 20px;          /* 15px v-padding → ~50px height, comfortable thumb target */
+      border: none;
+      border-radius: var(--r);
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.1s, transform 0.1s;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.8; }
+
+    .btn-primary  { background: var(--accent); color: #000; width: 100%; }
+    .btn-secondary { background: var(--bg-surface); color: var(--text); border: 1px solid var(--border-light); width: 100%; }
+    .btn-danger   { background: var(--red); color: #fff; width: 100%; }
+    .btn-sm       { padding: 9px 16px; font-size: 13px; }
+
+    /* =====================================================
+       FORM ELEMENTS
+       ===================================================== */
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px; /* prevents iOS zoom */
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus { border-color: var(--accent); }
+
+    .form-textarea { resize: vertical; min-height: 76px; }
+
+    .form-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    /* =====================================================
+       SLIDE-UP MODAL
+       ===================================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(6px);
+      align-items: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r-lg) var(--r-lg) 0 0;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      /* Bottom padding swallows iPhone home indicator */
+      padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+      animation: slideUp 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(50px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .modal-title {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .modal-close {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 44px; height: 44px;   /* Apple HIG minimum tap target */
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--text-dim);
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================
+       DASHBOARD PAGE
+       ===================================================== */
+    .dash-hero {
+      padding: 20px 16px 16px;
+      background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .app-wordmark {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 46px;
+      line-height: 0.95;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .app-wordmark em { color: var(--accent); font-style: normal; }
+
+    .cycle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+      padding: 5px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 100px;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .cycle-pill .pip {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* "Next Up" hero card */
+    .next-up-wrap { padding: 16px; }
+
+    .next-up-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    /* Accent line on left */
+    .next-up-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 16px var(--accent);
+    }
+
+    .next-up-eyebrow {
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .next-up-name {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 36px;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+    .next-up-name em { color: var(--accent); font-style: normal; }
+    .next-up-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* 4-segment week progress bar */
+    .week-track {
+      display: flex;
+      gap: 5px;
+      margin-top: 14px;
+    }
+    .week-seg {
+      flex: 1; height: 4px;
+      border-radius: 2px;
+      background: var(--bg-surface);
+      transition: background 0.3s;
+    }
+    .week-seg.done    { background: var(--accent-dim); }
+    .week-seg.current {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* Stats row */
+    .dash-inner { padding: 0 16px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .stat-lbl {
+      font-family: var(--font-head);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Activity feed */
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-icon {
+      width: 38px; height: 38px;
+      border-radius: var(--r);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .activity-icon.lift { background: var(--accent-glow); }
+    .activity-icon.run  { background: var(--red-glow); }
+
+    .activity-main { flex: 1; min-width: 0; }
+    .activity-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .activity-sub { font-size: 12px; color: var(--text-muted); }
+
+    .activity-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================
+       LIFTING PAGE
+       ===================================================== */
+    /* Lift selector tabs */
+    .lift-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .lift-tabs::-webkit-scrollbar { display: none; }
+
+    .lift-tab {
+      flex-shrink: 0;
+      padding: 13px 18px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      margin-bottom: -1px;
+    }
+    .lift-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Lift panel content */
+    .lift-panel { display: none; padding: 16px; }
+    .lift-panel.active { display: block; }
+
+    /* Training max bar */
+    .tm-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      margin-bottom: 16px;
+    }
+    .tm-bar-label {
+      font-family: var(--font-head);
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .tm-bar-value {
+      font-family: var(--font-mono);
+      font-size: 18px; font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Working sets table */
+    .sets-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    .sets-table th {
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sets-table td {
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sets-table tr:last-child td { border-bottom: none; }
+    .sets-table tr.amrap-row td { background: var(--accent-glow); }
+
+    .set-weight { font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
+    .set-lbs    { font-size: 11px; color: var(--text-muted); margin-left: 2px; }
+    .set-reps   { font-family: var(--font-head); font-size: 16px; font-weight: 700; }
+    .set-amrap  { color: var(--accent); }
+    .amrap-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 800;
+      letter-spacing: 0.1em;
+      vertical-align: middle;
+    }
+    .set-pct { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+
+    /* Deload notice */
+    .deload-notice {
+      padding: 10px 14px;
+      background: var(--red-glow);
+      border: 1px solid var(--red-dim);
+      border-radius: var(--r);
+      font-family: var(--font-head);
+      font-size: 13px; font-weight: 700;
+      color: var(--red);
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+
+    /* No TM warning */
+    .no-tm-warn {
+      padding: 12px 14px;
+      background: var(--red-glow);
+      border: 1px solid var(--red-dim);
+      border-radius: var(--r);
+      font-family: var(--font-head);
+      font-size: 13px; font-weight: 700;
+      color: var(--red);
+      margin-bottom: 16px;
+    }
+
+    /* History log entries */
+    .log-entry {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .log-entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .log-entry-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .log-entry-1rm {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .log-entry-main {
+      font-family: var(--font-head);
+      font-size: 18px; font-weight: 700;
+      text-transform: uppercase;
+    }
+    .log-entry-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+    .log-entry-notes {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* 1RM progress bar */
+    .rm-bar-track {
+      height: 3px;
+      background: var(--bg-surface);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .rm-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    /* =====================================================
+       RUNNING PAGE
+       ===================================================== */
+    .run-type-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 100px;
+      font-family: var(--font-head);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge-easy   { background: rgba(0,200,100,0.14); color: #00c864; }
+    .badge-tempo  { background: rgba(255,165,0,0.14);  color: #ffa040; }
+    .badge-sprint { background: var(--red-glow);        color: var(--red); }
+    .badge-other  { background: rgba(140,140,140,0.12); color: #888; }
+
+    /* =====================================================
+       SETTINGS PAGE
+       ===================================================== */
+    .settings-section {
+      padding: 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-section:last-child { border-bottom: none; }
+
+    .settings-heading {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .settings-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    /* =====================================================
+       PER-SET LOGGING CARDS (inside log modal)
+       ===================================================== */
+
+    /* Progress tracker at top of set list */
+    .set-progress {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .set-progress-label {
+      font-family: var(--font-head);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .set-progress-pips {
+      display: flex;
+      gap: 5px;
+    }
+    .set-pip {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-light);
+      transition: all 0.2s;
+    }
+    .set-pip.done {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* Individual set card */
+    .set-log-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      padding: 14px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .set-log-card.is-done {
+      border-color: var(--accent-dim);
+      background: rgba(200, 255, 0, 0.05);
+    }
+    .set-log-card.is-amrap {
+      border-color: rgba(200, 255, 0, 0.25);
+    }
+    .set-log-card.is-amrap.is-done {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(200, 255, 0, 0.12);
+    }
+
+    /* Card header row: set label + weight info */
+    .set-log-header {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .set-log-num {
+      font-family: var(--font-head);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .set-log-weight {
+      font-family: var(--font-mono);
+      font-size: 22px; font-weight: 700;
+      line-height: 1;
+    }
+    .set-log-prescribed {
+      font-family: var(--font-head);
+      font-size: 14px; font-weight: 700;
+      color: var(--text-dim);
+    }
+    .set-log-prescribed.amrap-color { color: var(--accent); }
+
+    .amrap-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      background: var(--accent);
+      color: #000;
+      border-radius: 3px;
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* Bottom row: rep stepper + done button */
+    .set-log-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Rep stepper widget: [−] [N] [+] */
+    .rep-stepper {
+      display: flex;
+      align-items: stretch;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .rep-step-btn {
+      width: 48px; height: 48px;   /* 44px minimum; 48 is comfortable */
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 24px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: background 0.1s;
+      flex-shrink: 0;
+    }
+    .rep-step-btn:active { background: var(--accent); color: #000; }
+
+    .rep-step-val {
+      width: 56px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 22px; font-weight: 700;
+      color: var(--text);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      line-height: 1;
+    }
+    .rep-step-val.amrap-val { color: var(--accent); }
+
+    .set-done-btn {
+      flex: 1;
+      height: 48px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      color: var(--text-muted);
+      font-family: var(--font-head);
+      font-size: 14px; font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .set-done-btn:active { opacity: 0.7; transform: scale(0.97); }
+    .set-done-btn.is-done {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000;
+    }
+    .set-done-btn .check-icon {
+      width: 15px; height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Weight override input — shown inside each set card */
+    .set-weight-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .set-weight-lbl {
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .set-weight-input {
+      width: 82px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 18px; font-weight: 700;
+      padding: 10px 8px;
+      text-align: center;
+      outline: none;
+      -webkit-appearance: none;
+      /* font-size 16px min prevents iOS zoom; 18px is fine */
+    }
+    .set-weight-input:focus {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    /* Subtle "modified" tint when user has changed the default weight */
+    .set-weight-input.modified {
+      border-color: var(--accent-dim);
+      color: var(--accent);
+    }
+    .set-weight-unit {
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Adjust the controls row to fit weight input + reps stepper + done btn */
+    .set-log-controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    /* Vertical divider between weight and reps */
+    .set-controls-divider {
+      width: 1px;
+      height: 48px;
+      background: var(--border-light);
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+    .rep-stepper-lbl {
+      font-family: var(--font-head);
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* =====================================================
+       HISTORY ENTRY ACTIONS (edit / delete)
+       ===================================================== */
+
+    /* Actions row sits at the bottom of each log entry */
+    .entry-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .entry-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: var(--r);
+      border: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      color: var(--text-dim);
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.12s;
+      user-select: none;
+    }
+    .entry-action-btn svg {
+      width: 13px; height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .entry-action-btn:active { transform: scale(0.96); opacity: 0.7; }
+    .entry-action-btn.edit-btn:hover  { border-color: var(--accent); color: var(--accent); }
+    .entry-action-btn.delete-btn      { color: var(--red); border-color: var(--red-dim); }
+    .entry-action-btn.delete-btn:hover { background: var(--red-glow); }
+
+    /* Confirm-delete inline banner */
+    .delete-confirm {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--red-glow);
+      border: 1px solid var(--red-dim);
+      border-radius: var(--r);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .delete-confirm-text {
+      font-family: var(--font-head);
+      font-size: 13px; font-weight: 700;
+      color: var(--red);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .delete-confirm-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .confirm-yes {
+      padding: 6px 12px;
+      background: var(--red);
+      border: none;
+      border-radius: var(--r);
+      color: #fff;
+      font-family: var(--font-head);
+      font-size: 12px; font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .confirm-no {
+      padding: 6px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      color: var(--text-dim);
+      font-family: var(--font-head);
+      font-size: 12px; font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* History: compact set breakdown chips */
+    .set-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .set-chip {
+      padding: 4px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .set-chip.amrap-chip {
+      background: var(--accent-glow);
+      border-color: var(--accent-dim);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* =====================================================
+       WEEK BADGE (on lifting header)
+       ===================================================== */
+    .week-badge {
+      padding: 4px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--r);
+      font-family: var(--font-head);
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .week-badge.is-deload { border-color: var(--red-dim); color: var(--red); }
+
+    /* =====================================================
+       TOAST
+       ===================================================== */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--font-head);
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      border-radius: var(--r);
+      z-index: 400;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================
+       EMPTY STATES
+       ===================================================== */
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+    }
+    .empty-icon { font-size: 38px; margin-bottom: 10px; }
+    .empty-text {
+      font-family: var(--font-head);
+      font-size: 15px; font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.5;
+    }
+
+    /* =====================================================
+       UTILITY
+       ===================================================== */
+    .mt-8  { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-16 { margin-bottom: 16px; }
+    .text-accent { color: var(--accent); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Divider */
+    .rule { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    /* Cycle complete banner */
+    .congrats-banner {
+      margin: 0 16px 16px;
+      padding: 12px 14px;
+      background: var(--accent-glow);
+      border: 1px solid var(--accent-dim);
+      border-radius: var(--r);
+      font-family: var(--font-head);
+      font-size: 14px; font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════════════════════════════════════════════════
+       PAGE: DASHBOARD
+       ════════════════════════════════════════════════ -->
+  <div id="page-dashboard" class="page active">
+    <div class="dash-hero">
+      <div class="app-wordmark">Jacked<em>Josh</em></div>
+      <div class="cycle-pill">
+        <div class="pip"></div>
+        <span id="dash-cycle-label">Cycle 1 · Week 1</span>
+      </div>
+    </div>
+
+    <!-- Next Up Card -->
+    <div class="next-up-wrap">
+      <div class="next-up-card">
+        <div class="next-up-eyebrow">Next Up</div>
+        <div class="next-up-name" id="dash-next-name">—</div>
+        <div class="next-up-meta" id="dash-next-meta">Set your training maxes to begin</div>
+        <div class="week-track" id="dash-week-track"></div>
+      </div>
+    </div>
+
+    <div class="dash-inner">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="dash-stat-cycle">1</div>
+          <div class="stat-lbl">Cycle</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="dash-stat-week">1</div>
+          <div class="stat-lbl">Week</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="dash-stat-total">0</div>
+          <div class="stat-lbl">Sessions</div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="section-label">Recent Activity</div>
+      <div id="dash-recent"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       PAGE: LIFTING
+       ════════════════════════════════════════════════ -->
+  <div id="page-lifting" class="page">
+    <div class="page-header">
+      <h1>Lifting</h1>
+      <div id="lift-week-badge" class="week-badge">Week 1</div>
+    </div>
+
+    <!-- Tab bar: Bench / Squat / Deadlift -->
+    <div class="lift-tabs">
+      <button class="lift-tab active" data-lift="bench">Bench</button>
+      <button class="lift-tab"        data-lift="squat">Squat</button>
+      <button class="lift-tab"        data-lift="deadlift">Deadlift</button>
+    </div>
+
+    <!-- BENCH PANEL -->
+    <div id="panel-bench" class="lift-panel active">
+      <div class="tm-bar">
+        <span class="tm-bar-label">Training Max</span>
+        <span class="tm-bar-value" id="tm-bench">—</span>
+      </div>
+      <div id="sets-bench"></div>
+      <button class="btn btn-primary" onclick="openLiftModal('bench')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Log Session
+      </button>
+      <div class="mt-16">
+        <div class="section-label">Session History</div>
+        <div id="history-bench"></div>
+      </div>
+    </div>
+
+    <!-- SQUAT PANEL -->
+    <div id="panel-squat" class="lift-panel">
+      <div class="tm-bar">
+        <span class="tm-bar-label">Training Max</span>
+        <span class="tm-bar-value" id="tm-squat">—</span>
+      </div>
+      <div id="sets-squat"></div>
+      <button class="btn btn-primary" onclick="openLiftModal('squat')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Log Session
+      </button>
+      <div class="mt-16">
+        <div class="section-label">Session History</div>
+        <div id="history-squat"></div>
+      </div>
+    </div>
+
+    <!-- DEADLIFT PANEL -->
+    <div id="panel-deadlift" class="lift-panel">
+      <div class="tm-bar">
+        <span class="tm-bar-label">Training Max</span>
+        <span class="tm-bar-value" id="tm-deadlift">—</span>
+      </div>
+      <div id="sets-deadlift"></div>
+      <button class="btn btn-primary" onclick="openLiftModal('deadlift')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Log Session
+      </button>
+      <div class="mt-16">
+        <div class="section-label">Session History</div>
+        <div id="history-deadlift"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       PAGE: RUNNING
+       ════════════════════════════════════════════════ -->
+  <div id="page-running" class="page">
+    <div class="page-header">
+      <h1>Running</h1>
+      <button class="btn btn-primary btn-sm" onclick="openRunModal()" style="width:auto;">+ Log Run</button>
+    </div>
+    <div style="padding: 16px;">
+      <div class="section-label">Run Log</div>
+      <div id="run-log-list"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       PAGE: SETTINGS
+       ════════════════════════════════════════════════ -->
+  <div id="page-settings" class="page">
+    <div class="page-header"><h1>Settings</h1></div>
+
+    <!-- Training Maxes -->
+    <div class="settings-section">
+      <div class="settings-heading">Training Maxes</div>
+      <p class="settings-desc">
+        Set each lift to ~90% of your true 1-rep max. The app automatically bumps Bench by 5 lbs and Squat/Deadlift by 10 lbs after every completed 4-week cycle.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Bench Press (lbs)</label>
+        <input id="set-bench" class="form-input" type="number" inputmode="numeric" placeholder="e.g. 185">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Squat (lbs)</label>
+        <input id="set-squat" class="form-input" type="number" inputmode="numeric" placeholder="e.g. 225">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deadlift (lbs)</label>
+        <input id="set-deadlift" class="form-input" type="number" inputmode="numeric" placeholder="e.g. 275">
+      </div>
+      <button class="btn btn-primary" onclick="saveTrainingMaxes()">Save Training Maxes</button>
+    </div>
+
+    <!-- Cycle / Week override -->
+    <div class="settings-section">
+      <div class="settings-heading">Cycle Progress</div>
+      <p class="settings-desc">Manually correct your current week and cycle if needed.</p>
+      <div class="two-col mb-16">
+        <div class="form-group">
+          <label class="form-label">Week (1–4)</label>
+          <input id="set-week" class="form-input" type="number" inputmode="numeric" min="1" max="4">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cycle #</label>
+          <input id="set-cycle" class="form-input" type="number" inputmode="numeric" min="1">
+        </div>
+      </div>
+      <button class="btn btn-secondary" onclick="saveProgress()">Update Progress</button>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="settings-section">
+      <div class="settings-heading">Danger Zone</div>
+      <p class="settings-desc">Permanently erase every session, run, and setting. Cannot be undone.</p>
+      <button class="btn btn-danger" onclick="confirmReset()">Reset All Data</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       BOTTOM NAV
+       ════════════════════════════════════════════════ -->
+  <nav id="bottom-nav">
+    <!-- Home -->
+    <button class="nav-btn active" data-page="dashboard">
+      <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+      Home
+    </button>
+    <!-- Lifting (barbell icon) -->
+    <button class="nav-btn" data-page="lifting">
+      <svg viewBox="0 0 24 24"><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="9" x2="6" y2="15"/><line x1="18" y1="9" x2="18" y2="15"/><line x1="3" y1="10" x2="3" y2="14"/><line x1="21" y1="10" x2="21" y2="14"/></svg>
+      Lifting
+    </button>
+    <!-- Running -->
+    <button class="nav-btn" data-page="running">
+      <svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.5"/><path d="M8 21l2.5-5.5 3 2.5 3.5-4-2.5-4 3.5-3.5"/><path d="M7 11.5l3-3 1.5 3"/></svg>
+      Running
+    </button>
+    <!-- Settings (gear) -->
+    <button class="nav-btn" data-page="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- ════════════════════════════════════════════════
+       MODAL: LOG LIFT SESSION
+       ════════════════════════════════════════════════ -->
+  <div id="modal-lift" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-lift-title">Log Session</div>
+        <div class="modal-close" onclick="closeModal('modal-lift')">&#x2715;</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input id="log-date" class="form-input" type="date">
+      </div>
+
+      <!--
+        Per-set logging cards — built dynamically by buildSetLogger().
+        Each card has: weight info, [−] actual-reps [+] stepper, [DONE] toggle.
+        The AMRAP set is highlighted; its reps track how many were actually hit.
+      -->
+      <div id="modal-set-logger" style="margin-bottom: 16px;"></div>
+
+      <div class="form-group">
+        <label class="form-label">Notes (optional)</label>
+        <textarea id="log-notes" class="form-textarea" placeholder="How'd it feel? PRs? Energy? Form cues?"></textarea>
+      </div>
+
+      <button class="btn btn-primary" id="save-session-btn" onclick="submitLift()">Save Session</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       MODAL: LOG RUN SESSION
+       ════════════════════════════════════════════════ -->
+  <div id="modal-run" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Log Run</div>
+        <div class="modal-close" onclick="closeModal('modal-run')">✕</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input id="run-date" class="form-input" type="date">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Session Type</label>
+        <select id="run-type" class="form-select">
+          <option value="easy">Easy Run</option>
+          <option value="tempo">Tempo Run</option>
+          <option value="sprint">Sprint Intervals</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">Distance (mi)</label>
+          <input id="run-dist" class="form-input" type="number" step="0.1" inputmode="decimal" placeholder="3.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration (min)</label>
+          <input id="run-dur" class="form-input" type="number" inputmode="numeric" placeholder="30">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes (optional)</label>
+        <textarea id="run-notes" class="form-textarea" placeholder="Route, weather, intervals, feelings..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitRun()">Save Run</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       MODAL: EDIT LIFT SESSION
+       ════════════════════════════════════════════════ -->
+  <div id="modal-edit-lift" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-edit-lift-title">Edit Session</div>
+        <div class="modal-close" onclick="closeModal('modal-edit-lift')">&#x2715;</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input id="edit-lift-date" class="form-input" type="date">
+      </div>
+
+      <!-- Per-set editor: same card UI, pre-filled from saved data -->
+      <div id="modal-edit-set-logger" style="margin-bottom: 16px;"></div>
+
+      <div class="form-group">
+        <label class="form-label">Notes (optional)</label>
+        <textarea id="edit-lift-notes" class="form-textarea" placeholder="How'd it feel? PRs? Energy? Form cues?"></textarea>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitEditLift()">Save Changes</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       MODAL: EDIT RUN SESSION
+       ════════════════════════════════════════════════ -->
+  <div id="modal-edit-run" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Edit Run</div>
+        <div class="modal-close" onclick="closeModal('modal-edit-run')">&#x2715;</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input id="edit-run-date" class="form-input" type="date">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Session Type</label>
+        <select id="edit-run-type" class="form-select">
+          <option value="easy">Easy Run</option>
+          <option value="tempo">Tempo Run</option>
+          <option value="sprint">Sprint Intervals</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">Distance (mi)</label>
+          <input id="edit-run-dist" class="form-input" type="number" step="0.1" inputmode="decimal" placeholder="3.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration (min)</label>
+          <input id="edit-run-dur" class="form-input" type="number" inputmode="numeric" placeholder="30">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes (optional)</label>
+        <textarea id="edit-run-notes" class="form-textarea" placeholder="Route, weather, intervals, feelings..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitEditRun()">Save Changes</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+</div><!-- /#app -->
+
+<!-- ════════════════════════════════════════════════════════════
+     JAVASCRIPT — JACKED JOSH
+     All state lives in localStorage. No external dependencies.
+     ════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────────────────────────
+   PROGRAM DATA — 5/3/1 WAVES
+   Each week maps to 3 sets: { pct (of TM), reps, amrap }
+   ───────────────────────────────────────────────────────────── */
+const PROGRAM = {
+  1: [
+    { pct: 0.65, reps: 5, amrap: false },
+    { pct: 0.75, reps: 5, amrap: false },
+    { pct: 0.85, reps: 5, amrap: true  }   // 5+ AMRAP
+  ],
+  2: [
+    { pct: 0.70, reps: 3, amrap: false },
+    { pct: 0.80, reps: 3, amrap: false },
+    { pct: 0.90, reps: 3, amrap: true  }   // 3+ AMRAP
+  ],
+  3: [
+    { pct: 0.75, reps: 5, amrap: false },
+    { pct: 0.85, reps: 3, amrap: false },
+    { pct: 0.95, reps: 1, amrap: true  }   // 1+ AMRAP
+  ],
+  4: [  // Deload — no AMRAP
+    { pct: 0.40, reps: 5, amrap: false },
+    { pct: 0.50, reps: 5, amrap: false },
+    { pct: 0.60, reps: 5, amrap: false }
+  ]
+};
+
+/* After a full 4-week cycle, bump TMs by these amounts (lbs) */
+const TM_JUMP = { bench: 5, squat: 10, deadlift: 10 };
+
+/* Lift display names */
+const LIFT_NAMES = { bench: 'Bench Press', squat: 'Squat', deadlift: 'Deadlift' };
+const LIFTS      = ['bench', 'squat', 'deadlift'];
+
+/* Run type display labels */
+const RUN_LABELS = { easy: 'Easy Run', tempo: 'Tempo Run', sprint: 'Sprint Intervals', other: 'Other' };
+
+/* localStorage keys */
+const LS = { settings: 'jj_settings', lifts: 'jj_lifts', runs: 'jj_runs' };
+
+
+/* ─────────────────────────────────────────────────────────────
+   STATE — loaded from localStorage, defaulting if first launch
+   ───────────────────────────────────────────────────────────── */
+let settings = load(LS.settings, {
+  tm:    { bench: 0, squat: 0, deadlift: 0 },
+  week:  1,   // 1–4
+  cycle: 1
+});
+
+let liftLog = load(LS.lifts, []);  // Array of lift session objects
+let runLog  = load(LS.runs,  []);  // Array of run session objects
+
+/* The lift currently being logged (set when log modal opens) */
+let activeLift    = null;
+/* IDs of entries currently being edited */
+let editingLiftId = null;
+let editingRunId  = null;
+/* Per-set state arrays for the two modals */
+let setStates     = [];   // new session modal
+let editSetStates = [];   // edit session modal
+
+
+/* ─────────────────────────────────────────────────────────────
+   STORAGE HELPERS
+   ───────────────────────────────────────────────────────────── */
+function load(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch { return fallback; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+
+/* ─────────────────────────────────────────────────────────────
+   MATH / PROGRAM LOGIC
+   ───────────────────────────────────────────────────────────── */
+
+/** Round a weight to the nearest 5 lbs (standard plate math) */
+function roundTo5(w) { return Math.round(w / 5) * 5; }
+
+/**
+ * Return the 3 working sets for a given training max + week.
+ * Each set: { pct, reps, amrap, weight }
+ */
+function workingSets(tm, week) {
+  return PROGRAM[week].map(s => ({ ...s, weight: roundTo5(tm * s.pct) }));
+}
+
+/**
+ * Epley estimated 1-rep max formula.
+ * e1RM = weight × reps × 0.0333 + weight
+ */
+function e1RM(weight, reps) {
+  if (!weight || !reps || reps < 1) return 0;
+  return Math.round(weight * reps * 0.0333 + weight);
+}
+
+/**
+ * Which lift should be done next this week?
+ * Returns 'bench' | 'squat' | 'deadlift' | null (all done this week).
+ */
+function nextLift() {
+  const done = new Set(
+    liftLog
+      .filter(l => l.week === settings.week && l.cycle === settings.cycle)
+      .map(l => l.lift)
+  );
+  return LIFTS.find(l => !done.has(l)) ?? null;
+}
+
+/** Human-readable week name */
+function weekName(w) { return w === 4 ? 'Deload Week' : `Week ${w}`; }
+
+
+/* ─────────────────────────────────────────────────────────────
+   DATE HELPERS
+   ───────────────────────────────────────────────────────────── */
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function prettyDate(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   NAVIGATION
+   ───────────────────────────────────────────────────────────── */
+document.querySelectorAll('.nav-btn').forEach(btn =>
+  btn.addEventListener('click', () => navigate(btn.dataset.page))
+);
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.nav-btn[data-page="${page}"]`).classList.add('active');
+
+  // Refresh the target page
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'lifting')   renderLifting();
+  if (page === 'running')   renderRunning();
+  if (page === 'settings')  renderSettings();
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   LIFT TAB SWITCHING
+   ───────────────────────────────────────────────────────────── */
+document.querySelectorAll('.lift-tab').forEach(tab =>
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.lift-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.lift-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(`panel-${tab.dataset.lift}`).classList.add('active');
+  })
+);
+
+
+/* ─────────────────────────────────────────────────────────────
+   RENDER: DASHBOARD
+   ───────────────────────────────────────────────────────────── */
+function renderDashboard() {
+  const { tm, week, cycle } = settings;
+
+  /* Cycle / week pill */
+  document.getElementById('dash-cycle-label').textContent = `Cycle ${cycle} · ${weekName(week)}`;
+  document.getElementById('dash-stat-cycle').textContent  = cycle;
+  document.getElementById('dash-stat-week').textContent   = week;
+  document.getElementById('dash-stat-total').textContent  = liftLog.length + runLog.length;
+
+  /* 4-segment week progress bar */
+  const track = document.getElementById('dash-week-track');
+  track.innerHTML = '';
+  for (let w = 1; w <= 4; w++) {
+    const seg = document.createElement('div');
+    seg.className = 'week-seg' + (w < week ? ' done' : w === week ? ' current' : '');
+    track.appendChild(seg);
+  }
+
+  /* "Next Up" card */
+  const nameEl = document.getElementById('dash-next-name');
+  const metaEl = document.getElementById('dash-next-meta');
+  const noTMs  = !tm.bench && !tm.squat && !tm.deadlift;
+
+  if (noTMs) {
+    nameEl.innerHTML = 'Set Up <em>TMs</em>';
+    metaEl.textContent = 'Go to Settings → Training Maxes';
+  } else {
+    const nl = nextLift();
+    if (nl) {
+      const sets    = workingSets(tm[nl], week);
+      const topSet  = sets[sets.length - 1];
+      const parts   = LIFT_NAMES[nl].split(' ');
+      nameEl.innerHTML = `${parts[0]} <em>${parts.slice(1).join(' ')}</em>`;
+      metaEl.textContent = `${weekName(week)} · Top set: ${topSet.weight} lbs × ${topSet.reps}${topSet.amrap ? '+' : ''}`;
+    } else if (week < 4) {
+      nameEl.innerHTML  = 'Week <em>Complete!</em>';
+      metaEl.textContent = `Head to Settings to advance to Week ${week + 1}`;
+    } else {
+      nameEl.innerHTML  = 'Cycle <em>Complete! 🔥</em>';
+      metaEl.textContent = 'TMs will increase at the start of the next cycle';
+    }
+  }
+
+  /* Recent activity feed (last 5 across lifts + runs) */
+  const combined = [
+    ...liftLog.map(l => ({ ...l, _kind: 'lift' })),
+    ...runLog .map(r => ({ ...r, _kind: 'run'  }))
+  ].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+
+  const feedEl = document.getElementById('dash-recent');
+
+  if (!combined.length) {
+    feedEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🏋️</div>
+        <div class="empty-text">No sessions yet.<br>Get to work!</div>
+      </div>`;
+    return;
+  }
+
+  feedEl.innerHTML = combined.map(item => {
+    if (item._kind === 'lift') {
+      /* Prefer setResults data; fall back to legacy fields for old entries */
+      const amrapSet = item.setResults ? item.setResults.find(s => s.amrap) : null;
+      const dispReps = amrapSet ? amrapSet.actual : item.amrapReps;
+      const dispWt   = amrapSet ? amrapSet.weight : item.topWeight;
+      const rm       = (dispReps && dispWt) ? e1RM(dispWt, dispReps) : null;
+      const rmStr    = rm ? ` &middot; e1RM: ${rm} lbs` : '';
+      const repStr   = dispReps ? `${dispWt}&times;${dispReps}` : 'Deload';
+      return `
+        <div class="activity-item">
+          <div class="activity-icon lift">&#x1F3CB;&#xFE0F;</div>
+          <div class="activity-main">
+            <div class="activity-title">${LIFT_NAMES[item.lift] || item.lift}</div>
+            <div class="activity-sub">Cycle ${item.cycle} Wk${item.week} &middot; ${repStr}${rmStr}</div>
+          </div>
+          <div class="activity-date">${prettyDate(item.date)}</div>
+        </div>`;
+    } else {
+      const parts = [RUN_LABELS[item.type], item.dist ? `${item.dist} mi` : null, item.dur ? `${item.dur} min` : null].filter(Boolean);
+      return `
+        <div class="activity-item">
+          <div class="activity-icon run">&#x1F3C3;</div>
+          <div class="activity-main">
+            <div class="activity-title">${RUN_LABELS[item.type] || 'Run'}</div>
+            <div class="activity-sub">${parts.join(' &middot; ')}</div>
+          </div>
+          <div class="activity-date">${prettyDate(item.date)}</div>
+        </div>`;
+    }
+  }).join('');
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   RENDER: LIFTING PAGE
+   ───────────────────────────────────────────────────────────── */
+function renderLifting() {
+  const { tm, week } = settings;
+
+  /* Week badge in header */
+  const badge = document.getElementById('lift-week-badge');
+  badge.textContent = weekName(week);
+  badge.className   = `week-badge${week === 4 ? ' is-deload' : ''}`;
+
+  /* Each lift panel */
+  LIFTS.forEach(lift => {
+    const liftTM = tm[lift];
+
+    /* Training max display */
+    document.getElementById(`tm-${lift}`).textContent = liftTM ? `${liftTM} lbs` : 'Not Set';
+
+    /* Working sets table (or warning if TM not set) */
+    const setsEl = document.getElementById(`sets-${lift}`);
+    if (!liftTM) {
+      setsEl.innerHTML = `<div class="no-tm-warn">⚠ Set a training max in Settings to see your working weights.</div>`;
+    } else {
+      setsEl.innerHTML = buildSetsTable(workingSets(liftTM, week), week);
+    }
+
+    /* History log */
+    renderHistory(lift);
+  });
+}
+
+/** Build the sets table HTML for a given array of set objects */
+function buildSetsTable(sets, week) {
+  const rows = sets.map(s => `
+    <tr class="${s.amrap ? 'amrap-row' : ''}">
+      <td><span class="set-weight">${s.weight}</span><span class="set-lbs">lbs</span></td>
+      <td>
+        <span class="set-reps ${s.amrap ? 'set-amrap' : ''}">${s.reps}${s.amrap ? '+' : ''}</span>
+        ${s.amrap ? '<span class="amrap-badge">AMRAP</span>' : ''}
+      </td>
+      <td><span class="set-pct">${Math.round(s.pct * 100)}%</span></td>
+    </tr>`).join('');
+
+  return `
+    <table class="sets-table">
+      <thead><tr><th>Weight</th><th>Reps</th><th>% TM</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${week === 4 ? '<div class="deload-notice">💤 Deload — keep it easy. Focus on recovery and technique.</div>' : ''}`;
+}
+
+/** Render the session history for one lift */
+function renderHistory(lift) {
+  const el      = document.getElementById(`history-${lift}`);
+  const entries = liftLog
+    .filter(l => l.lift === lift)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  if (!entries.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:24px 0;">
+      <div class="empty-text" style="font-size:13px;">No sessions logged yet</div></div>`;
+    return;
+  }
+
+  /* Find the max e1RM across all entries to scale progress bars */
+  const allE1RM = entries.filter(e => e.amrapReps && e.topWeight)
+                         .map(e => e1RM(e.topWeight, e.amrapReps));
+  const maxRM   = allE1RM.length ? Math.max(...allE1RM) : 0;
+
+  el.innerHTML = entries.map(entry => {
+    const rm     = (entry.amrapReps && entry.topWeight) ? e1RM(entry.topWeight, entry.amrapReps) : null;
+    const barPct = (maxRM && rm) ? Math.round((rm / maxRM) * 100) : 0;
+
+    /* Build per-set chips if setResults is stored; fall back to legacy display */
+    let setChips = '';
+    if (entry.setResults && entry.setResults.length) {
+      setChips = `<div class="set-chips">` +
+        entry.setResults.map(s => {
+          const label     = `${s.weight}&#xD7;${s.actual}`;
+          const chipClass = s.amrap ? 'set-chip amrap-chip' : `set-chip${s.completed ? '' : ' incomplete-chip'}`;
+          const suffix    = s.amrap ? ' <span style="font-size:10px;opacity:0.7">AMRAP</span>' : (!s.completed ? ' <span style="font-size:10px;opacity:0.5">skipped</span>' : '');
+          return `<span class="${chipClass}">${label}${suffix}</span>`;
+        }).join('') +
+      `</div>`;
+    } else {
+      const legacyDetail = entry.amrapReps
+        ? `${entry.topWeight} lbs &#xD7; ${entry.amrapReps} reps`
+        : entry.week === 4 ? 'Deload' : '&mdash;';
+      setChips = `<div class="log-entry-main" style="font-size:16px;">${legacyDetail}</div>`;
+    }
+
+    /* SVG icons inline (avoids font dependency) */
+    const editIcon   = `<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+    const trashIcon  = `<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+
+    return `
+      <div class="log-entry" id="lift-entry-${entry.id}">
+        <div class="log-entry-top">
+          <span class="log-entry-date">${prettyDate(entry.date)} &middot; Cycle ${entry.cycle} Wk${entry.week}</span>
+          ${rm ? `<span class="log-entry-1rm">e1RM: ${rm} lbs</span>` : ''}
+        </div>
+        ${setChips}
+        ${rm ? `<div class="rm-bar-track"><div class="rm-bar-fill" style="width:${barPct}%"></div></div>` : ''}
+        ${entry.notes ? `<div class="log-entry-notes">${entry.notes}</div>` : ''}
+        <div class="entry-actions">
+          <button class="entry-action-btn edit-btn" onclick="openEditLiftModal(${entry.id})">${editIcon} Edit</button>
+          <button class="entry-action-btn delete-btn" onclick="confirmDeleteLift(${entry.id})">${trashIcon} Delete</button>
+        </div>
+        <div id="lift-delete-confirm-${entry.id}" style="display:none;">
+          <div class="delete-confirm">
+            <span class="delete-confirm-text">Delete this session?</span>
+            <div class="delete-confirm-btns">
+              <button class="confirm-no"  onclick="cancelDeleteLift(${entry.id})">Cancel</button>
+              <button class="confirm-yes" onclick="deleteLiftSession(${entry.id})">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   RENDER: RUNNING PAGE
+   ───────────────────────────────────────────────────────────── */
+function renderRunning() {
+  const el     = document.getElementById('run-log-list');
+  const sorted = [...runLog].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  if (!sorted.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">&#x1F3C3;</div>
+        <div class="empty-text">No runs logged yet.<br>Hit the pavement!</div>
+      </div>`;
+    return;
+  }
+
+  const editIcon  = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+  const trashIcon = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+
+  el.innerHTML = sorted.map(run => {
+    const badgeClass = `run-type-badge badge-${run.type || 'other'}`;
+    const details    = [run.dist ? `${run.dist} mi` : null, run.dur ? `${run.dur} min` : null].filter(Boolean).join('  &middot;  ');
+    return `
+      <div class="log-entry" id="run-entry-${run.id}">
+        <div class="log-entry-top">
+          <span class="${badgeClass}">${RUN_LABELS[run.type] || 'Run'}</span>
+          <span class="log-entry-date">${prettyDate(run.date)}</span>
+        </div>
+        ${details ? `<div class="log-entry-main" style="font-size:17px;">${details}</div>` : ''}
+        ${run.notes ? `<div class="log-entry-notes">${run.notes}</div>` : ''}
+        <div class="entry-actions">
+          <button class="entry-action-btn edit-btn"   onclick="openEditRunModal(${run.id})">${editIcon} Edit</button>
+          <button class="entry-action-btn delete-btn" onclick="confirmDeleteRun(${run.id})">${trashIcon} Delete</button>
+        </div>
+        <div id="run-delete-confirm-${run.id}" style="display:none;">
+          <div class="delete-confirm">
+            <span class="delete-confirm-text">Delete this run?</span>
+            <div class="delete-confirm-btns">
+              <button class="confirm-no"  onclick="cancelDeleteRun(${run.id})">Cancel</button>
+              <button class="confirm-yes" onclick="deleteRunSession(${run.id})">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   RENDER: SETTINGS PAGE
+   ───────────────────────────────────────────────────────────── */
+function renderSettings() {
+  document.getElementById('set-bench').value    = settings.tm.bench    || '';
+  document.getElementById('set-squat').value    = settings.tm.squat    || '';
+  document.getElementById('set-deadlift').value = settings.tm.deadlift || '';
+  document.getElementById('set-week').value  = settings.week;
+  document.getElementById('set-cycle').value = settings.cycle;
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   SETTINGS ACTIONS
+   ───────────────────────────────────────────────────────────── */
+
+/** Save updated training maxes */
+function saveTrainingMaxes() {
+  const b = parseInt(document.getElementById('set-bench').value)    || 0;
+  const s = parseInt(document.getElementById('set-squat').value)    || 0;
+  const d = parseInt(document.getElementById('set-deadlift').value) || 0;
+
+  if (!b && !s && !d) { showToast('Enter at least one training max'); return; }
+
+  if (b > 0) settings.tm.bench    = b;
+  if (s > 0) settings.tm.squat    = s;
+  if (d > 0) settings.tm.deadlift = d;
+
+  save(LS.settings, settings);
+  showToast('Training maxes saved ✓');
+  renderLifting();
+  renderDashboard();
+}
+
+/** Manually override week/cycle numbers */
+function saveProgress() {
+  const w = parseInt(document.getElementById('set-week').value);
+  const c = parseInt(document.getElementById('set-cycle').value);
+
+  if (!w || w < 1 || w > 4) { showToast('Week must be 1–4'); return; }
+  if (!c || c < 1)           { showToast('Cycle must be ≥ 1'); return; }
+
+  settings.week  = w;
+  settings.cycle = c;
+  save(LS.settings, settings);
+  showToast('Progress updated ✓');
+  renderDashboard();
+}
+
+/** Wipe everything after confirmation */
+function confirmReset() {
+  if (confirm('Delete ALL training data? This cannot be undone.')) {
+    Object.values(LS).forEach(k => localStorage.removeItem(k));
+    settings = { tm: { bench: 0, squat: 0, deadlift: 0 }, week: 1, cycle: 1 };
+    liftLog  = [];
+    runLog   = [];
+    renderSettings();
+    renderDashboard();
+    showToast('All data cleared');
+  }
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   MODAL: LOG LIFT SESSION — PER-SET TRACKING
+   ───────────────────────────────────────────────────────────── */
+
+/** Open the log modal for a given lift, building per-set cards */
+function openLiftModal(lift) {
+  activeLift = lift;
+
+  document.getElementById('modal-lift-title').textContent = `Log ${LIFT_NAMES[lift]}`;
+  document.getElementById('log-date').value               = today();
+  document.getElementById('log-notes').value              = '';
+
+  const liftTM = settings.tm[lift];
+  const sets   = liftTM ? workingSets(liftTM, settings.week) : [];
+
+  /* Initialise setStates: pre-fill from prescribed reps + program weight */
+  setStates = sets.map(s => ({ actualReps: s.reps, actualWeight: s.weight, completed: false }));
+
+  /* Build the interactive per-set logger UI */
+  buildSetLogger(sets);
+
+  document.getElementById('modal-lift').classList.add('open');
+}
+
+/**
+ * Build per-set cards for the NEW SESSION modal.
+ * Delegates to the shared buildSetLoggerInto() helper (prefix = 'new').
+ */
+function buildSetLogger(sets) {
+  buildSetLoggerInto('modal-set-logger', sets, setStates, 'new');
+}
+
+/** Adjust actual reps for set i — new session modal */
+function adjustSetReps(i, delta) { adjustSetRepsIn('new', i, delta); }
+
+/** Toggle done state for set i — new session modal */
+function toggleSetDone(i) { toggleSetDoneIn('new', i); }
+
+
+/** Collect per-set data and save the session, then advance cycle if needed */
+function submitLift() {
+  const date  = document.getElementById('log-date').value;
+  const notes = document.getElementById('log-notes').value.trim();
+
+  if (!date) { showToast('Please pick a date'); return; }
+
+  const { tm, week, cycle } = settings;
+  const liftTM   = tm[activeLift] || 0;
+  const progSets = liftTM ? workingSets(liftTM, week) : [];
+
+  /* Merge program sets with tracked actual reps, actual weight + completion */
+  const setResults = progSets.map((s, i) => ({
+    setNum:     i + 1,
+    weight:     setStates[i] ? (setStates[i].actualWeight || s.weight) : s.weight,
+    prescribed: s.reps,
+    actual:     setStates[i] ? setStates[i].actualReps : s.reps,
+    completed:  setStates[i] ? setStates[i].completed  : false,
+    amrap:      s.amrap
+  }));
+
+  /* Derive AMRAP reps from the last set (the top set) */
+  const amrapSet    = setResults.find(s => s.amrap);
+  const amrapReps   = amrapSet ? amrapSet.actual : null;
+  const topWeight   = amrapSet ? amrapSet.weight : (setResults.length ? setResults[setResults.length - 1].weight : null);
+
+  const entry = {
+    id:        Date.now(),
+    date,
+    lift:      activeLift,
+    cycle,
+    week,
+    tm:        liftTM,
+    setResults,          /* full per-set breakdown */
+    topWeight,           /* weight used on the AMRAP/top set */
+    amrapReps,           /* actual reps on the AMRAP set (null for deload) */
+    notes
+  };
+
+  liftLog.push(entry);
+  save(LS.lifts, liftLog);
+
+  closeModal('modal-lift');
+  showToast('Session logged ✓');
+
+  advanceCycleIfNeeded();
+  renderLifting();
+  renderDashboard();
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   DELETE & EDIT — LIFT SESSIONS
+   ───────────────────────────────────────────────────────────── */
+
+/** Show the inline delete confirm banner for a lift entry */
+function confirmDeleteLift(id) {
+  document.getElementById(`lift-delete-confirm-${id}`).style.display = 'block';
+}
+/** Hide the inline delete confirm banner */
+function cancelDeleteLift(id) {
+  document.getElementById(`lift-delete-confirm-${id}`).style.display = 'none';
+}
+/** Permanently remove a lift session by id */
+function deleteLiftSession(id) {
+  liftLog = liftLog.filter(e => e.id !== id);
+  save(LS.lifts, liftLog);
+  showToast('Session deleted');
+  renderLifting();
+  renderDashboard();
+}
+
+/**
+ * Open the edit modal pre-filled with an existing lift entry.
+ * Builds per-set cards using the stored setResults.
+ */
+function openEditLiftModal(id) {
+  const entry = liftLog.find(e => e.id === id);
+  if (!entry) return;
+
+  editingLiftId = id;
+
+  document.getElementById('modal-edit-lift-title').textContent =
+    `Edit ${LIFT_NAMES[entry.lift] || entry.lift}`;
+  document.getElementById('edit-lift-date').value  = entry.date || today();
+  document.getElementById('edit-lift-notes').value = entry.notes || '';
+
+  /* Reconstruct set objects from stored setResults (or fall back to program) */
+  const rawSets = entry.setResults && entry.setResults.length
+    ? entry.setResults.map(s => ({
+        weight: s.weight,
+        reps:   s.prescribed || s.actual,
+        amrap:  s.amrap,
+        pct:    null
+      }))
+    : (entry.tm ? workingSets(entry.tm, entry.week) : []);
+
+  /* Pre-fill editSetStates from stored actuals (including any weight overrides) */
+  editSetStates = rawSets.map((s, i) => {
+    const stored = entry.setResults && entry.setResults[i];
+    return {
+      actualReps:   stored ? stored.actual    : s.reps,
+      actualWeight: stored ? stored.weight    : s.weight,
+      completed:    stored ? stored.completed : false
+    };
+  });
+
+  buildSetLoggerInto('modal-edit-set-logger', rawSets, editSetStates, 'edit');
+
+  document.getElementById('modal-edit-lift').classList.add('open');
+}
+
+/** Save edits to an existing lift session */
+function submitEditLift() {
+  if (!editingLiftId) return;
+
+  const date  = document.getElementById('edit-lift-date').value;
+  const notes = document.getElementById('edit-lift-notes').value.trim();
+  if (!date) { showToast('Please pick a date'); return; }
+
+  const idx = liftLog.findIndex(e => e.id === editingLiftId);
+  if (idx === -1) return;
+
+  const entry = liftLog[idx];
+
+  /* Rebuild setResults from editSetStates */
+  const rawSets = entry.setResults && entry.setResults.length
+    ? entry.setResults
+    : [];
+
+  const newSetResults = rawSets.map((s, i) => ({
+    ...s,
+    weight:    editSetStates[i] ? (editSetStates[i].actualWeight || s.weight) : s.weight,
+    actual:    editSetStates[i] ? editSetStates[i].actualReps : s.actual,
+    completed: editSetStates[i] ? editSetStates[i].completed  : s.completed
+  }));
+
+  const amrapSet  = newSetResults.find(s => s.amrap);
+  const amrapReps = amrapSet ? amrapSet.actual : entry.amrapReps;
+  const topWeight = amrapSet ? amrapSet.weight : entry.topWeight;
+
+  liftLog[idx] = { ...entry, date, notes, setResults: newSetResults, amrapReps, topWeight };
+  save(LS.lifts, liftLog);
+
+  closeModal('modal-edit-lift');
+  editingLiftId = null;
+  showToast('Session updated ✓');
+  renderLifting();
+  renderDashboard();
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   DELETE & EDIT — RUN SESSIONS
+   ───────────────────────────────────────────────────────────── */
+
+function confirmDeleteRun(id) {
+  document.getElementById(`run-delete-confirm-${id}`).style.display = 'block';
+}
+function cancelDeleteRun(id) {
+  document.getElementById(`run-delete-confirm-${id}`).style.display = 'none';
+}
+function deleteRunSession(id) {
+  runLog = runLog.filter(r => r.id !== id);
+  save(LS.runs, runLog);
+  showToast('Run deleted');
+  renderRunning();
+  renderDashboard();
+}
+
+function openEditRunModal(id) {
+  const run = runLog.find(r => r.id === id);
+  if (!run) return;
+
+  editingRunId = id;
+
+  document.getElementById('edit-run-date').value  = run.date  || today();
+  document.getElementById('edit-run-type').value  = run.type  || 'easy';
+  document.getElementById('edit-run-dist').value  = run.dist  || '';
+  document.getElementById('edit-run-dur').value   = run.dur   || '';
+  document.getElementById('edit-run-notes').value = run.notes || '';
+
+  document.getElementById('modal-edit-run').classList.add('open');
+}
+
+function submitEditRun() {
+  if (!editingRunId) return;
+
+  const date  = document.getElementById('edit-run-date').value;
+  const type  = document.getElementById('edit-run-type').value;
+  const dist  = parseFloat(document.getElementById('edit-run-dist').value) || null;
+  const dur   = parseInt(document.getElementById('edit-run-dur').value)    || null;
+  const notes = document.getElementById('edit-run-notes').value.trim();
+
+  if (!date) { showToast('Please pick a date'); return; }
+
+  const idx = runLog.findIndex(r => r.id === editingRunId);
+  if (idx === -1) return;
+
+  runLog[idx] = { ...runLog[idx], date, type, dist, dur, notes };
+  save(LS.runs, runLog);
+
+  closeModal('modal-edit-run');
+  editingRunId = null;
+  showToast('Run updated ✓');
+  renderRunning();
+  renderDashboard();
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   SHARED SET LOGGER BUILDER
+   Used by both the "new session" modal and the "edit session" modal.
+   containerId  — the element to render into
+   sets         — array of { weight, reps, amrap }
+   states       — array of { actualReps, actualWeight, completed } (mutable)
+   prefix       — 'new' | 'edit' (namespaces element IDs between the two modals)
+   ───────────────────────────────────────────────────────────── */
+function buildSetLoggerInto(containerId, sets, states, prefix) {
+  const container = document.getElementById(containerId);
+  if (!sets.length) {
+    container.innerHTML = `<div class="no-tm-warn">&#9888; No set data available for this session.</div>`;
+    return;
+  }
+
+  const pips = sets.map((_, i) =>
+    `<div class="set-pip ${states[i] && states[i].completed ? 'done' : ''}" id="${prefix}-pip-${i}"></div>`
+  ).join('');
+
+  const cards = sets.map((s, i) => {
+    const isAmrap      = s.amrap;
+    const repLabel     = isAmrap ? `${s.reps}+ <span class="amrap-tag">AMRAP</span>` : `${s.reps}`;
+    const valClass     = isAmrap ? 'rep-step-val amrap-val' : 'rep-step-val';
+    const cardBase     = isAmrap ? 'set-log-card is-amrap' : 'set-log-card';
+    const isDone       = states[i] && states[i].completed;
+    const cardClass    = isDone ? `${cardBase} is-done` : cardBase;
+    const actualReps   = states[i] ? states[i].actualReps   : s.reps;
+    const actualWeight = states[i] ? states[i].actualWeight : s.weight;
+    /* Flag if weight has already been changed from the program default */
+    const isModified   = actualWeight !== s.weight ? ' modified' : '';
+
+    return `
+      <div class="${cardClass}" id="${prefix}-card-${i}">
+        <!-- Header: set number + prescribed % label -->
+        <div class="set-log-header">
+          <span class="set-log-num">Set ${i + 1}</span>
+          <span class="set-log-prescribed ${isAmrap ? 'amrap-color' : ''}" style="font-size:13px;color:var(--text-muted);">
+            &#xD7;${repLabel}
+          </span>
+        </div>
+
+        <!-- Controls: [weight input] | [rep stepper] [done btn] -->
+        <div class="set-log-controls">
+
+          <!-- Editable weight — pre-filled from program, overrideable -->
+          <div class="set-weight-wrap">
+            <span class="set-weight-lbl">Weight</span>
+            <input
+              class="set-weight-input${isModified}"
+              id="${prefix}-weight-${i}"
+              type="number"
+              inputmode="decimal"
+              value="${actualWeight}"
+              data-default="${s.weight}"
+              onchange="onWeightChange('${prefix}', ${i})"
+              oninput="onWeightChange('${prefix}', ${i})"
+            >
+            <span class="set-weight-unit">lbs</span>
+          </div>
+
+          <div class="set-controls-divider"></div>
+
+          <!-- Actual reps stepper -->
+          <div class="rep-stepper-wrap">
+            <span class="rep-stepper-lbl">Actual Reps</span>
+            <div class="rep-stepper">
+              <button class="rep-step-btn" onclick="adjustSetRepsIn('${prefix}', ${i}, -1)">&#x2212;</button>
+              <div class="${valClass}" id="${prefix}-reps-val-${i}">${actualReps}</div>
+              <button class="rep-step-btn" onclick="adjustSetRepsIn('${prefix}', ${i}, 1)">&#x2B;</button>
+            </div>
+          </div>
+
+          <!-- Done toggle -->
+          <button class="set-done-btn ${isDone ? 'is-done' : ''}" id="${prefix}-done-btn-${i}"
+                  onclick="toggleSetDoneIn('${prefix}', ${i})">
+            <svg class="check-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Done
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="set-progress">
+      <span class="set-progress-label">${sets.length} Sets</span>
+      <div class="set-progress-pips">${pips}</div>
+    </div>
+    ${cards}`;
+}
+
+/**
+ * Generic rep-adjust: works for both 'new' (setStates) and 'edit' (editSetStates)
+ */
+function adjustSetRepsIn(prefix, i, delta) {
+  const arr = prefix === 'edit' ? editSetStates : setStates;
+  arr[i].actualReps = Math.max(1, Math.min(99, arr[i].actualReps + delta));
+  document.getElementById(`${prefix}-reps-val-${i}`).textContent = arr[i].actualReps;
+}
+
+/**
+ * Called when the weight input changes — keeps state in sync and
+ * toggles the .modified class so the user can see it's been overridden.
+ */
+function onWeightChange(prefix, i) {
+  const arr   = prefix === 'edit' ? editSetStates : setStates;
+  const input = document.getElementById(`${prefix}-weight-${i}`);
+  const val   = parseFloat(input.value) || 0;
+  arr[i].actualWeight = val;
+  /* Visual hint: accent border when different from program default */
+  const defaultWeight = parseFloat(input.dataset.default) || 0;
+  input.classList.toggle('modified', val !== defaultWeight && val > 0);
+}
+
+/**
+ * Generic done-toggle: works for both 'new' and 'edit' states
+ */
+function toggleSetDoneIn(prefix, i) {
+  const arr = prefix === 'edit' ? editSetStates : setStates;
+  arr[i].completed = !arr[i].completed;
+  const isDone  = arr[i].completed;
+  const card    = document.getElementById(`${prefix}-card-${i}`);
+  const doneBtn = document.getElementById(`${prefix}-done-btn-${i}`);
+  const pip     = document.getElementById(`${prefix}-pip-${i}`);
+
+  card.classList.toggle('is-done', isDone);
+  doneBtn.classList.toggle('is-done', isDone);
+  pip.classList.toggle('done', isDone);
+}
+
+
+
+/* ─────────────────────────────────────────────────────────────
+   CYCLE ADVANCEMENT
+   After every 3 lifts logged for the current week, move forward.
+   After week 4, bump training maxes and start a new cycle.
+   ───────────────────────────────────────────────────────────── */
+function advanceCycleIfNeeded() {
+  const { week, cycle } = settings;
+
+  /* How many distinct lifts logged this week? */
+  const done = new Set(
+    liftLog
+      .filter(l => l.week === week && l.cycle === cycle)
+      .map(l => l.lift)
+  );
+
+  if (done.size < LIFTS.length) return; // Not all 3 lifts done yet
+
+  if (week < 4) {
+    /* Advance to the next week */
+    settings.week = week + 1;
+    save(LS.settings, settings);
+    showToast(`Week ${week} done! Moving to ${weekName(settings.week)}`);
+  } else {
+    /* Cycle complete — increase training maxes and reset */
+    settings.tm.bench    += TM_JUMP.bench;
+    settings.tm.squat    += TM_JUMP.squat;
+    settings.tm.deadlift += TM_JUMP.deadlift;
+    settings.week  = 1;
+    settings.cycle = cycle + 1;
+    save(LS.settings, settings);
+    showToast(`Cycle ${cycle} DONE! TMs bumped 🔥`);
+  }
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   MODAL: LOG RUN SESSION
+   ───────────────────────────────────────────────────────────── */
+
+function openRunModal() {
+  document.getElementById('run-date').value  = today();
+  document.getElementById('run-type').value  = 'easy';
+  document.getElementById('run-dist').value  = '';
+  document.getElementById('run-dur').value   = '';
+  document.getElementById('run-notes').value = '';
+  document.getElementById('modal-run').classList.add('open');
+}
+
+function submitRun() {
+  const date  = document.getElementById('run-date').value;
+  const type  = document.getElementById('run-type').value;
+  const dist  = parseFloat(document.getElementById('run-dist').value) || null;
+  const dur   = parseInt(document.getElementById('run-dur').value)    || null;
+  const notes = document.getElementById('run-notes').value.trim();
+
+  if (!date) { showToast('Please pick a date'); return; }
+
+  runLog.push({ id: Date.now(), date, type, dist, dur, notes });
+  save(LS.runs, runLog);
+
+  closeModal('modal-run');
+  showToast('Run logged ✓');
+  renderRunning();
+  renderDashboard();
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   MODAL CLOSE
+   ───────────────────────────────────────────────────────────── */
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+/* Tap outside modal to close */
+document.querySelectorAll('.modal-overlay').forEach(overlay =>
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  })
+);
+
+
+/* ─────────────────────────────────────────────────────────────
+   TOAST
+   ───────────────────────────────────────────────────────────── */
+let _toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   BOOT — initial render
+   ───────────────────────────────────────────────────────────── */
+renderDashboard();
+
+</script>
+</body>
+</html>
